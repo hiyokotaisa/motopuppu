@@ -46,6 +46,7 @@
 
         <form method="POST" id="touring-log-form" action="{{ url_for('touring.create_log', vehicle_id=motorcycle.id) if form_action == 'add' else url_for('touring.edit_log', log_id=log.id) }}">
             {{ form.hidden_tag() }}
+            {% include 'touring/_form_status.html' %}
 
             <div class="row g-4">
                 <div class="col-lg-8">
@@ -122,10 +123,9 @@
                 </div>
             </div>
 
-            <div class="mt-4 d-flex gap-2">
-                <button type="submit" class="beta-btn beta-btn-solid">{{ form.submit.label.text }}</button>
-                <a href="{{ url_for('touring.list_logs', vehicle_id=motorcycle.id) }}" class="beta-btn">キャンセル</a>
-            </div>
+            {% with use_beta = true %}
+            {% include 'touring/_save_actions.html' %}
+            {% endwith %}
         </form>
 
     </main>
@@ -389,7 +389,7 @@ document.addEventListener('DOMContentLoaded', function() {
             memo: item.querySelector('.spot-memo').value,
             photo_link_url: item.querySelector('.spot-photo').value,
         }));
-        spotsDataInput.value = JSON.stringify(spots.filter(s => s.spot_name && s.spot_name.trim()));
+        spotsDataInput.value = JSON.stringify(spots.filter(s => s.spot_name.trim() || s.memo || s.photo_link_url));
         scrapbookNoteIdsInput.value = JSON.stringify(Array.from(selectedNoteIds));
     });
 

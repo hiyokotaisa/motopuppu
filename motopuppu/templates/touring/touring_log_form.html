@@ -15,6 +15,7 @@
 
 <form method="POST" id="touring-log-form" action="{{ url_for('touring.create_log', vehicle_id=motorcycle.id) if form_action == 'add' else url_for('touring.edit_log', log_id=log.id) }}">
     {{ form.hidden_tag() }} {# CSRFトークンと隠しフィールド #}
+    {% include 'touring/_form_status.html' %}
 
     <div class="row">
         <div class="col-lg-8">
@@ -76,10 +77,7 @@
         </div>
     </div>
 
-    <div class="mt-4">
-        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
-        <a href="{{ url_for('touring.list_logs', vehicle_id=motorcycle.id) }}" class="btn btn-secondary">キャンセル</a>
-    </div>
+    {% include 'touring/_save_actions.html' %}
 </form>
 
 {# --- 立ち寄りスポットのテンプレート --- #}
@@ -342,7 +340,7 @@ document.addEventListener('DOMContentLoaded', function() {
             memo: item.querySelector('.spot-memo').value,
             photo_link_url: item.querySelector('.spot-photo').value,
         }));
-        spotsDataInput.value = JSON.stringify(spots.filter(s => s.spot_name && s.spot_name.trim()));
+        spotsDataInput.value = JSON.stringify(spots.filter(s => s.spot_name.trim() || s.memo || s.photo_link_url));
         scrapbookNoteIdsInput.value = JSON.stringify(Array.from(selectedNoteIds));
     });
 

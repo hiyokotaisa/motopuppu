@@ -58,7 +58,7 @@
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
             {% for log, spot_count, scrapbook_count in logs_with_counts %}
             <div class="col">
-                <a href="{{ url_for('touring.detail_log', log_id=log.id) }}" class="text-decoration-none" style="color: inherit;">
+                <a href="{{ url_for('touring.edit_log' if log.is_draft else 'touring.detail_log', log_id=log.id) }}" class="text-decoration-none" style="color: inherit;">
                     <div class="beta-widget-card h-100" style="transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer;">
                         <div class="beta-widget-body" style="padding: 1.25rem;">
                             {# 日付 #}
@@ -72,6 +72,7 @@
                             </div>
 
                             {# タイトル #}
+                            {% if log.is_draft %}<span class="beta-badge beta-badge-teal mb-2">記録途中</span>{% endif %}
                             <h5 class="fw-bold mb-3 d-block text-truncate beta-text-primary" title="{{ log.title }}" style="font-size: 1.1rem;">
                                 {{ log.title }}
                             </h5>

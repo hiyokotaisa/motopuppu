@@ -4,6 +4,7 @@ from flask_wtf.file import FileField, FileRequired, FileAllowed, FileSize, Multi
 from wtforms import StringField, SelectField, DateField, DecimalField, IntegerField, TextAreaField, BooleanField, SubmitField, RadioField, FieldList, FormField, HiddenField, DateTimeField, PasswordField, TimeField
 from wtforms.validators import DataRequired, Optional, NumberRange, Length, ValidationError, InputRequired, EqualTo, URL
 from datetime import date, datetime
+import json
 from wtforms_sqlalchemy.fields import QuerySelectField
 
 from .constants import (
@@ -711,7 +712,36 @@ class TouringLogForm(FlaskForm):
     spots_data = HiddenField('Spots Data JSON', validators=[Optional()])
     scrapbook_note_ids = HiddenField('Scrapbook Note IDs JSON', validators=[Optional()])
 
-    submit = SubmitField('保存する')
+    save_draft = SubmitField('途中保存する')
+    submit = SubmitField('記録を完了する')
+
+    def validate_spots_data(self, field):
+        try:
+            spots = json.loads(field.data)
+        except (TypeError, ValueError):
+            raise ValidationError('スポットを読み取れませんでした。内容を確認して再度保存してください。')
+        if not isinstance(spots, list):
+            raise ValidationError('スポットの形式が正しくありません。')
+        for spot in spots:
+            if not isinstance(spot, dict):
+                raise ValidationError('スポットの形式が正しくありません。')
+            for key, limit in (('spot_name', 150), ('memo', None), ('photo_link_url', 2048)):
+                value = spot.get(key, '')
+                if not isinstance(value, str) or (limit and len(value) > limit):
+                    raise ValidationError('スポット名は150文字以内、写真URLは2048文字以内で入力してください。')
+            if not spot.get('spot_name', '').strip() and any(spot.get(key) for key in ('memo', 'photo_link_url')):
+                raise ValidationError('メモや写真URLを入力したスポットには、スポット名も入力してください。')
+
+    def validate_scrapbook_note_ids(self, field):
+        try:
+            note_ids = json.loads(field.data)
+        except (TypeError, ValueError):
+            raise ValidationError('Misskeyノートを読み取れませんでした。内容を確認して再度保存してください。')
+        if not isinstance(note_ids, list) or any(
+            not isinstance(note_id, str) or not note_id.strip() or len(note_id) > 32
+            for note_id in note_ids
+        ):
+            raise ValidationError('Misskeyノートの形式が正しくありません。')
 
 # --- イベント機能 (ここから) ---
 

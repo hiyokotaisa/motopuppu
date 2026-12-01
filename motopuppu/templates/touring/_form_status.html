@@ -1,0 +1,10 @@
+{% if form_action == 'edit' and log.is_draft %}
+<div class="alert alert-info" role="status">
+    <strong>記録途中</strong> — 途中保存済みの内容を編集中です。「記録を完了する」までトップページに表示されます。
+</div>
+{% endif %}
+{% for field in [form.spots_data, form.scrapbook_note_ids] %}
+    {% for error in field.errors %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endfor %}
+{% endfor %}

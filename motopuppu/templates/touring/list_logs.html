@@ -33,6 +33,7 @@
         <div class="card h-100 touring-log-card-item">
             <div class="card-body d-flex flex-column">
                 <h5 class="card-title">{{ log.title }}</h5>
+                {% if log.is_draft %}<span class="badge bg-info text-dark align-self-start mb-2">記録途中</span>{% endif %}
                 <p class="card-subtitle mb-2 text-muted small">
                     <i class="far fa-calendar-alt fa-fw me-1"></i>
                     {{ log.touring_date.strftime('%Y年%m月%d日') }}
@@ -51,7 +52,7 @@
                         </span>
                         {# ▲▲▲ 修正ここまで ▲▲▲ #}
                     </div>
-                    <a href="{{ url_for('touring.detail_log', log_id=log.id) }}" class="btn btn-sm btn-outline-primary stretched-link">詳細</a>
+                    <a href="{{ url_for('touring.edit_log' if log.is_draft else 'touring.detail_log', log_id=log.id) }}" class="btn btn-sm btn-outline-primary stretched-link">{{ '続きを記録' if log.is_draft else '詳細' }}</a>
                 </div>
             </div>
         </div>

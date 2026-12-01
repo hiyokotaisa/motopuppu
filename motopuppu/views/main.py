@@ -6,7 +6,7 @@ from flask import (
 from datetime import date, timedelta, datetime, timezone
 from dateutil.relativedelta import relativedelta
 from zoneinfo import ZoneInfo
-from ..models import db, User, Motorcycle, FuelEntry, MaintenanceEntry, GeneralNote, ActivityLog, Event, EventParticipant, ParticipationStatus
+from ..models import db, User, Motorcycle, FuelEntry, MaintenanceEntry, GeneralNote, ActivityLog, Event, EventParticipant, ParticipationStatus, TouringLog
 from sqlalchemy.orm import joinedload
 from sqlalchemy import func, or_, and_
 import math
@@ -34,6 +34,13 @@ ALL_AVAILABLE_WIDGETS = [
 ]
 
 # --- ヘルパー関数 ---
+
+def get_pending_touring_logs():
+    """完了するまで、車両・日付・ウィジェット設定に関係なく再開できるようにする。"""
+    return TouringLog.query.options(joinedload(TouringLog.motorcycle)).filter_by(
+        user_id=current_user.id, is_draft=True,
+    ).order_by(TouringLog.updated_at.desc(), TouringLog.id.desc()).all()
+
 
 def parse_period_from_request(req):
     """リクエストから期間パラメータを解析し、開始日と終了日のオブジェクトを返す"""
@@ -112,11 +119,12 @@ def dashboard():
     # 1. 基本データの準備 (ナビゲーションバーなどで必要)
     user_motorcycles_all = Motorcycle.query.filter_by(user_id=current_user.id, is_archived=False).order_by(
         Motorcycle.is_default.desc(), Motorcycle.name).all()
+    pending_touring_logs = get_pending_touring_logs()
 
     start_initial_tutorial = False
-    if not current_user.completed_tutorials.get('initial_setup') and not user_motorcycles_all:
+    if not current_user.completed_tutorials.get('initial_setup') and not user_motorcycles_all and not pending_touring_logs:
         start_initial_tutorial = True
-    elif not user_motorcycles_all:
+    elif not user_motorcycles_all and not pending_touring_logs:
         flash('ようこそ！最初に利用する車両を登録してください。', 'info')
         return redirect(url_for('vehicle.add_vehicle'))
 
@@ -152,6 +160,7 @@ def dashboard():
         template_name,
         motorcycles=user_motorcycles_all,
         motorcycles_public=motorcycles_public,
+        pending_touring_logs=pending_touring_logs,
         # upcoming_reminders=[], # HTMX化
         # dashboard_events=[],   # HTMX化
         selected_timeline_vehicle_id=request.args.get('timeline_vehicle_id', 'all'),
@@ -500,6 +509,7 @@ def dashboard_lite():
     return render_template('dashboard_lite.html', 
                            title="軽量ダッシュボード",
                            default_vehicle=default_vehicle,
+                           pending_touring_logs=get_pending_touring_logs(),
                            user_motorcycles_all=user_motorcycles_all)
 
 

@@ -596,6 +596,7 @@ class TouringLog(db.Model):
     title = db.Column(db.String(200), nullable=False)
     touring_date = db.Column(db.Date, nullable=False, index=True)
     memo = db.Column(db.Text, nullable=True)
+    is_draft = db.Column(db.Boolean, nullable=False, default=False, server_default='false', comment="記録途中のツーリングログ")
     
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
     updated_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now(), onupdate=db.func.now())
@@ -605,6 +606,10 @@ class TouringLog(db.Model):
     motorcycle = db.relationship('Motorcycle', backref=db.backref('touring_logs', lazy='dynamic'))
     spots = db.relationship('TouringSpot', backref='touring_log', cascade="all, delete-orphan", order_by="TouringSpot.order")
     scrapbook_entries = db.relationship('TouringScrapbookEntry', backref='touring_log', cascade="all, delete-orphan")
+
+    __table_args__ = (
+        Index('ix_touring_logs_user_draft_updated', 'user_id', 'is_draft', 'updated_at'),
+    )
 
     def __repr__(self):
         return f'<TouringLog id={self.id} title="{self.title}">'

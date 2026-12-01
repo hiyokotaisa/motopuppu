@@ -1,0 +1,17 @@
+<div class="mt-4">
+    <p class="small {{ 'beta-text-secondary' if use_beta else 'text-muted' }}">
+        ツーリング名と日付だけで途中保存できます。保存後はトップページから続きを記録できます。
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+        {% set draft_class = 'beta-btn' if use_beta else 'btn btn-outline-primary' %}
+        {% set complete_class = 'beta-btn beta-btn-solid' if use_beta else 'btn btn-primary' %}
+        {% if form_action == 'edit' and not log.is_draft %}
+            {{ form.submit(class=complete_class, value='変更を保存する') }}
+            {{ form.save_draft(class=draft_class, value='記録途中に戻して保存') }}
+        {% else %}
+            {{ form.save_draft(class=draft_class) }}
+            {{ form.submit(class=complete_class) }}
+        {% endif %}
+        <a href="{{ url_for('touring.list_logs', vehicle_id=motorcycle.id) }}" class="{{ 'beta-btn' if use_beta else 'btn btn-secondary' }}">キャンセル</a>
+    </div>
+</div>

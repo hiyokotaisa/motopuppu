@@ -95,6 +95,10 @@
         {% endif %}
         {% endwith %}
 
+        {% with use_beta = true %}
+        {% include 'dashboard/_pending_touring_logs.html' %}
+        {% endwith %}
+
         {% if not motorcycles %}
         <div class="beta-widget-card" style="animation: betaFadeIn 0.3s ease;">
             <div class="beta-widget-body text-center py-5">

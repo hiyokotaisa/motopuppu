@@ -1,0 +1,28 @@
+{% if pending_touring_logs %}
+<section class="{{ 'beta-widget-card' if use_beta else 'card border-info' }} mb-4" aria-labelledby="pending-touring-title">
+    <div class="{{ 'beta-widget-header' if use_beta else 'card-header' }}">
+        <h2 id="pending-touring-title" class="h6 mb-0">
+            <i class="fas fa-map-signs me-2" aria-hidden="true"></i>記録途中のツーリング
+            <span class="badge bg-info text-dark ms-1">{{ pending_touring_logs | length }}件</span>
+        </h2>
+    </div>
+    <div class="{{ 'beta-widget-body' if use_beta else 'card-body' }}">
+        <p class="small {{ 'beta-text-secondary' if use_beta else 'text-muted' }} mb-3">途中保存したログです。「記録を完了する」までここに表示されます。</p>
+        <ul class="list-unstyled mb-0" style="max-height: 20rem; overflow-y: auto;">
+            {% for log in pending_touring_logs %}
+            <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 {{ 'border-top' if not loop.first }}">
+                <div class="overflow-hidden">
+                    <a href="{{ url_for('touring.edit_log', log_id=log.id) }}" class="fw-bold {{ 'beta-text-primary' if use_beta else '' }}" style="overflow-wrap: anywhere;">{{ log.title }}</a>
+                    <div class="small {{ 'beta-text-muted' if use_beta else 'text-muted' }}">
+                        {{ log.touring_date.strftime('%Y/%m/%d') }} / {{ log.motorcycle.name }}
+                    </div>
+                </div>
+                <a href="{{ url_for('touring.edit_log', log_id=log.id) }}" class="{{ 'beta-btn beta-btn-solid' if use_beta else 'btn btn-sm btn-primary' }} flex-shrink-0" aria-label="{{ log.title }}の続きを記録">
+                    <i class="fas fa-pen me-1" aria-hidden="true"></i>続きを記録
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}

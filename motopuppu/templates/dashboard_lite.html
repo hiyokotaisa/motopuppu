@@ -16,6 +16,8 @@
         軽量モードで表示中です。設定は<a href="{{ url_for('profile.settings') }}" class="alert-link">プロフィール設定</a>から変更できます。
     </div>
 
+    {% include 'dashboard/_pending_touring_logs.html' %}
+
     <div class="row g-3">
         {% if default_vehicle %}
         {# --- 給油記録 --- #}

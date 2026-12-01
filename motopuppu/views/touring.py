@@ -50,7 +50,7 @@ def list_logs(vehicle_id):
     ).filter(TouringLog.motorcycle_id == vehicle_id)\
     .outerjoin(spot_count_subq, TouringLog.id == spot_count_subq.c.touring_log_id)\
     .outerjoin(scrapbook_count_subq, TouringLog.id == scrapbook_count_subq.c.touring_log_id)\
-    .order_by(TouringLog.touring_date.desc()).all()
+    .order_by(TouringLog.is_draft.desc(), TouringLog.touring_date.desc(), TouringLog.id.desc()).all()
 
     template_name = 'beta/touring_list_beta.html' if current_user.use_beta_ui else 'touring/list_logs.html'
     return render_template(template_name, motorcycle=motorcycle, logs_with_counts=logs_with_counts)
@@ -71,12 +71,17 @@ def create_log(vehicle_id):
             motorcycle_id=motorcycle.id,
             title=form.title.data,
             touring_date=form.touring_date.data,
-            memo=form.memo.data
+            memo=form.memo.data,
+            is_draft=form.save_draft.data
         )
         db.session.add(new_log)
         try:
-            db.session.commit()
+            db.session.flush()
             process_spots_and_scrapbook(new_log, form)
+            db.session.commit()
+            if new_log.is_draft:
+                flash('ツーリングログを途中保存しました。トップページから続きを記録できます。', 'success')
+                return redirect(url_for('main.dashboard'))
             flash('新しいツーリングログを作成しました。', 'success')
             return redirect(url_for('touring.detail_log', log_id=new_log.id))
         except Exception as e:
@@ -103,8 +108,17 @@ def edit_log(log_id):
             log.title = form.title.data
             log.touring_date = form.touring_date.data
             log.memo = form.memo.data
+            log.updated_at = db.func.now()
+            if form.save_draft.data:
+                log.is_draft = True
+            elif form.submit.data:
+                log.is_draft = False
             
             process_spots_and_scrapbook(log, form)
+            db.session.commit()
+            if log.is_draft:
+                flash('ツーリングログを途中保存しました。トップページから続きを記録できます。', 'success')
+                return redirect(url_for('main.dashboard'))
             flash('ツーリングログを更新しました。', 'success')
             return redirect(url_for('touring.detail_log', log_id=log.id))
         except Exception as e:
@@ -124,34 +138,22 @@ def edit_log(log_id):
 
 
 def process_spots_and_scrapbook(log, form):
-    """フォームから送られてきたスポットとスクラップブックのJSONデータを処理する"""
+    """検証済みのデータを置き換える。確定・ロールバックは呼び出し元で行う。"""
     TouringSpot.query.filter_by(touring_log_id=log.id).delete()
     TouringScrapbookEntry.query.filter_by(touring_log_id=log.id).delete()
-    db.session.commit()
+    for index, spot in enumerate(json.loads(form.spots_data.data or '[]')):
+        if spot.get('spot_name', '').strip():
+            db.session.add(TouringSpot(
+                touring_log_id=log.id,
+                spot_name=spot['spot_name'],
+                memo=spot.get('memo', ''),
+                photo_link_url=spot.get('photo_link_url', ''),
+                order=index,
+            ))
 
-    # スポットデータの処理（許可するキーをホワイトリストで制限）
-    ALLOWED_SPOT_KEYS = {'spot_name', 'memo', 'photo_link_url'}
-    if form.spots_data.data:
-        try:
-            spots = json.loads(form.spots_data.data)
-            for spot_data in spots:
-                if spot_data.get('spot_name'):
-                    filtered = {k: v for k, v in spot_data.items() if k in ALLOWED_SPOT_KEYS}
-                    new_spot = TouringSpot(touring_log_id=log.id, **filtered)
-                    db.session.add(new_spot)
-        except json.JSONDecodeError:
-            current_app.logger.warning(f"Failed to decode spots_data JSON for log {log.id}")
-
-    if form.scrapbook_note_ids.data:
-        try:
-            note_ids = json.loads(form.scrapbook_note_ids.data)
-            for note_id in note_ids:
-                new_entry = TouringScrapbookEntry(touring_log_id=log.id, misskey_note_id=note_id)
-                db.session.add(new_entry)
-        except json.JSONDecodeError:
-            current_app.logger.warning(f"Failed to decode scrapbook_note_ids JSON for log {log.id}")
-            
-    db.session.commit()
+    note_ids = json.loads(form.scrapbook_note_ids.data or '[]')
+    for note_id in dict.fromkeys(note_ids):
+        db.session.add(TouringScrapbookEntry(touring_log_id=log.id, misskey_note_id=note_id))
 
 
 @touring_bp.route('/<int:log_id>/delete', methods=['POST'])

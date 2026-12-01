@@ -37,6 +37,9 @@
         {% endwith %}
 
         {# Actions #}
+        {% if log.is_draft %}
+        <div class="alert alert-info" role="status">このログは<strong>記録途中</strong>です。<a href="{{ url_for('touring.edit_log', log_id=log.id) }}" class="alert-link">続きを記録する</a></div>
+        {% endif %}
         <div class="beta-quick-actions mb-4">
             <a href="{{ url_for('touring.list_logs', vehicle_id=log.motorcycle.id) }}" class="beta-btn">
                 <i class="fas fa-arrow-left me-1"></i> 一覧に戻る

@@ -5,6 +5,9 @@
 
 {% block content %}
 {% include '_breadcrumbs.html' %}
+{% if log.is_draft %}
+<div class="alert alert-info" role="status">このログは<strong>記録途中</strong>です。<a href="{{ url_for('touring.edit_log', log_id=log.id) }}" class="alert-link">続きを記録する</a></div>
+{% endif %}
 <div class="d-flex align-items-center mb-3">
     <a href="{{ url_for('touring.list_logs', vehicle_id=log.motorcycle.id) }}" class="btn btn-sm btn-outline-secondary me-3" title="ツーリングログ一覧へ戻る">
         <i class="fas fa-arrow-left"></i>
